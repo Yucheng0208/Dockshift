@@ -1,0 +1,47 @@
+name: dockshift
+
+services:
+  # 網頁介面：常駐服務，http://localhost:8765
+  web:
+    build: .
+    image: dockshift:latest
+    container_name: dockshift-web
+    entrypoint: ["uvicorn", "server:app", "--app-dir", "/app", "--host", "0.0.0.0", "--port", "8765"]
+    ports:
+      - "127.0.0.1:8765:8765"     # 只開放本機存取，區網其他電腦連不到
+    environment:
+      DOCKSHIFT_MAX_MB: "0"           # 單檔大小上限（MB），0＝不限制
+    restart: unless-stopped      # Docker 啟動時自動跟著啟動
+    read_only: true              # 容器檔案系統唯讀，只有 /tmp 與 home 可寫
+    volumes:
+      - dockshift-tmp:/tmp          # 上傳暫存放在硬碟（不是記憶體），大檔案也不會塞爆；轉完即刪
+      - dockshift-models:/opt/whisper:ro   # Whisper 模型（由 setup 下載）
+    tmpfs:
+      - /home/dockshift:size=256m,uid=1000,gid=1000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # 命令列批次模式：docker compose run --rm cli
+  cli:
+    image: dockshift:latest
+    profiles: ["cli"]            # 不會被 docker compose up 啟動
+    volumes:
+      - ./input:/data/input:ro
+      - ./output:/data/output
+      - dockshift-models:/opt/whisper:ro
+    network_mode: none
+
+  # 下載 Whisper 模型（只需執行一次）：docker compose run --rm setup
+  setup:
+    image: dockshift:latest
+    profiles: ["setup"]
+    entrypoint: ["python", "/app/audio.py"]
+    volumes:
+      - dockshift-models:/opt/whisper
+
+volumes:
+  dockshift-tmp:
+  dockshift-models:

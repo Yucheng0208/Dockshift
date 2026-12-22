@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>DockShift</title>
+<link rel="icon" type="image/svg+xml" href="/static/dockshift-icon.svg">
+<link rel="icon" href="/static/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="/static/media.css">
+<script>
+  // 舊名稱（AnyDoc2MD）的設定搬過來，只做一次
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("anydoc2md.")) { const n = "dockshift." + k.slice(10); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k); }
+    }
+  } catch {}
+  // 先套用主題，避免載入時閃一下
+  try { const t = localStorage.getItem("dockshift.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+</script>
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #fbfbfd;
+  --fill: rgba(116, 116, 128, .08);
+  --fill-strong: rgba(116, 116, 128, .16);
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #86868b;
+  --sep: rgba(60, 60, 67, .14);
+  --blue: #0071e3;
+  --blue-hover: #0077ed;
+  --blue-soft: rgba(0, 113, 227, .1);
+  --green: #248a3d;
+  --red: #d70015;
+  --bar: rgba(251, 251, 253, .8);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .04);
+  --code-bg: #f5f5f7;
+  --radius-l: 18px;
+  --radius-m: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang TC", "Hiragino Sans", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #161617; --fill: rgba(118, 118, 128, .2); --fill-strong: rgba(118, 118, 128, .32);
+    --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #86868b; --sep: rgba(84, 84, 88, .55);
+    --blue: #2997ff; --blue-hover: #47a6ff; --blue-soft: rgba(41, 151, 255, .16); --green: #30d158; --red: #ff453a;
+    --bar: rgba(22, 22, 23, .78); --shadow: none; --code-bg: #0f0f10; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #161617; --fill: rgba(118, 118, 128, .2); --fill-strong: rgba(118, 118, 128, .32);
+  --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #86868b; --sep: rgba(84, 84, 88, .55);
+  --blue: #2997ff; --blue-hover: #47a6ff; --blue-soft: rgba(41, 151, 255, .16); --green: #30d158; --red: #ff453a;
+  --bar: rgba(22, 22, 23, .78); --shadow: none; --code-bg: #0f0f10; color-scheme: dark;
+}
+:lang(zh-Hans) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+  font-size: 17px; line-height: 1.47; letter-spacing: -.022em; -webkit-font-smoothing: antialiased;
+}
+button, select, input { font: inherit; letter-spacing: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--blue-soft); outline-offset: 2px; box-shadow: 0 0 0 1px var(--blue); border-radius: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 導覽列 ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 10; height: 52px;
+  background: var(--bar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--sep);
+}
+.nav-inner { max-width: 980px; height: 100%; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 17px; letter-spacing: -.01em; margin-right: auto; }
+.brand img { width: 26px; height: 26px; display: block; }
+.nav-tools { display: flex; align-items: center; gap: 10px; }
+
+.select-wrap { position: relative; display: inline-flex; align-items: center; }
+.select-wrap select {
+  appearance: none; -webkit-appearance: none; border: 0; cursor: pointer;
+  background: var(--fill); border-radius: 8px; padding: 5px 28px 5px 10px; font-size: 14px; line-height: 1.4;
+}
+.select-wrap::after {
+  content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 10px;
+  position: absolute; right: 10px; pointer-events: none; color: var(--text-2);
+}
+.nav .select-wrap i { position: absolute; left: 10px; font-size: 13px; color: var(--text-2); pointer-events: none; }
+.nav .select-wrap select { padding-left: 30px; }
+
+
+/* ---------- 主內容 ---------- */
+main { max-width: 980px; margin: 0 auto; padding: 56px max(16px, env(safe-area-inset-left)) 140px; }
+.hero { text-align: center; margin-bottom: 40px; }
+.hero-logo { width: 112px; height: auto; display: block; margin: 0 auto 22px; }
+.hero h1 { font-size: 48px; line-height: 1.08; font-weight: 700; letter-spacing: -.003em; margin: 0 0 14px; }
+.hero p { font-size: 21px; line-height: 1.38; color: var(--text-2); margin: 0 auto; max-width: 640px; letter-spacing: .004em; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--text-2); background: var(--surface); box-shadow: var(--shadow); border-radius: 980px; padding: 6px 14px; letter-spacing: -.01em; }
+.chip i { color: var(--blue); font-size: 13px; }
+:root[data-theme="dark"] .chip { background: var(--surface); }
+.ftypes { display: flex; justify-content: center; gap: 14px; margin: 22px 0 0; font-size: 20px; color: var(--text-3); }
+.ftypes i { transition: color .2s, transform .2s; }
+#drop:hover .ftypes .fa-file-pdf, #drop.over .ftypes .fa-file-pdf { color: #e5443a; }
+#drop:hover .ftypes .fa-file-word, #drop.over .ftypes .fa-file-word { color: #2b6cd8; }
+#drop:hover .ftypes .fa-file-powerpoint, #drop.over .ftypes .fa-file-powerpoint { color: #d9622b; }
+#drop:hover .ftypes .fa-file-excel, #drop.over .ftypes .fa-file-excel { color: #1f8a4c; }
+#drop:hover .ftypes .fa-file-image, #drop.over .ftypes .fa-file-image { color: #af52de; }
+#drop:hover .ftypes .fa-file-code, #drop.over .ftypes .fa-file-code { color: #5e5ce6; }
+#drop:hover .ftypes .fa-file-audio, #drop.over .ftypes .fa-file-audio { color: #ff2d55; }
+
+.card { background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+
+/* 貼上連結 */
+#urlForm { display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 18px; margin-top: 12px; }
+#urlForm > i { color: var(--text-3); font-size: 16px; flex: none; }
+#urlInput { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; padding: 8px 0; outline: none; }
+#urlInput::placeholder { color: var(--text-3); }
+#urlForm:focus-within { box-shadow: var(--shadow), 0 0 0 3px var(--blue-soft); }
+#urlForm .btn { flex: none; }
+.ftype.web { color: var(--blue); }
+
+/* 錄音工具 */
+#rec { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-top: 12px; }
+#rec[hidden] { display: none; }
+.rec-btn { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; font-size: 19px;
+  background: rgba(255, 45, 85, .12); color: #ff2d55; display: grid; place-items: center; transition: background .2s, transform .1s; }
+.rec-btn:hover { background: rgba(255, 45, 85, .2); }
+.rec-btn:active { transform: scale(.94); }
+#rec.on .rec-btn { background: #ff2d55; color: #fff; }
+.rec-info { flex: 1; min-width: 0; }
+.rec-title { font-weight: 600; font-size: 15px; }
+.rec-sub { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rec.on .rec-sub { color: #ff2d55; }
+#rec.on .rec-sub::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
+#rec.on.paused .rec-sub { color: var(--text-2); }
+#rec.on.paused .rec-sub::before { animation: none; opacity: .5; }
+@keyframes blink { 50% { opacity: .2; } }
+#recLevel { flex: none; width: 96px; height: 28px; }
+.rec-time { flex: none; font-variant-numeric: tabular-nums; font-size: 15px; color: var(--text-2); min-width: 46px; text-align: right; }
+#rec .icon-btn[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { #rec.on .rec-sub::before { animation: none; } }
+@media (max-width: 734px) { #recLevel { display: none; } #rec { padding: 12px 14px; gap: 10px; } }
+
+#drop {
+  padding: 48px 24px; text-align: center; cursor: pointer; position: relative;
+  transition: box-shadow .2s, background .2s;
+}
+#drop .icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 26px; }
+#drop h2 { font-size: 24px; font-weight: 600; margin: 0 0 6px; letter-spacing: .009em; }
+#drop .or { color: var(--text-2); font-size: 15px; margin: 0 0 16px; }
+#drop .formats { color: var(--text-3); font-size: 12px; margin: 18px auto 0; max-width: 560px; line-height: 1.6; letter-spacing: 0; }
+#drop.over { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }
+.asr-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 18px; margin: 0 0 16px; font-size: 14px; color: var(--text-2); }
+.asr-missing[hidden] { display: none; }
+.asr-missing i { color: #ff9500; }
+.asr-missing code { background: var(--fill); padding: 2px 8px; border-radius: 6px; font-size: 13px; user-select: all; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; white-space: nowrap;
+  border: 0; border-radius: 980px; padding: 9px 20px; font-size: 15px; letter-spacing: -.01em;
+  background: var(--fill); color: var(--text); transition: background .2s, opacity .2s;
+}
+.btn:hover:not(:disabled) { background: var(--fill-strong); }
+.btn.primary { background: var(--blue); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--blue-hover); }
+.btn:disabled { opacity: .4; cursor: default; }
+
+/* ---------- 設定（iOS 分組清單） ---------- */
+.section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .02em; color: var(--text-2); margin: 36px 16px 8px; font-weight: 400; display: flex; align-items: center; gap: 7px; }
+.section-title i { font-size: 12px; }
+.group { overflow: hidden; }
+.row-set { display: flex; align-items: center; gap: 16px; padding: 12px 16px; min-height: 48px; position: relative; }
+.row-set + .row-set::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: 1px solid var(--sep); }
+.row-set .ico { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: #fff; font-size: 14px; flex: none; background: var(--blue); }
+.row-set .ico.gray { background: #8e8e93; }
+.row-set .ico.indigo { background: #5856d6; }
+.row-set .ico.teal { background: #30b0c7; }
+.row-set .ico.pink { background: #ff2d55; }
+.row-set .ico.orange { background: #ff9500; }
+.row-set .label { flex: 1; min-width: 0; font-size: 16px; }
+.row-set .label small { display: block; color: var(--text-2); font-size: 13px; line-height: 1.35; margin-top: 2px; letter-spacing: -.005em; }
+.row-set .select-wrap select { background: transparent; color: var(--text-2); font-size: 15px; text-align: right; padding-right: 24px; max-width: 260px; }
+.row-set .select-wrap select:hover { color: var(--text); }
+.row-set .select-wrap::after { right: 4px; }
+
+.switch { position: relative; width: 51px; height: 31px; flex: none; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; border-radius: 31px; background: var(--fill-strong); transition: background .25s; }
+.switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition: transform .25s; }
+.switch input:checked + span { background: #34c759; }
+.switch input:checked + span::after { transform: translateX(20px); }
+.switch input:focus-visible + span { outline: 3px solid var(--blue-soft); box-shadow: 0 0 0 1px var(--blue); }
+
+/* ---------- 檔案清單 ---------- */
+#filesSection[hidden] { display: none; }
+.file { position: relative; }
+.file + .file::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; border-top: 1px solid var(--sep); }
+.file-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.ftype { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; flex: none; background: var(--fill); color: var(--text-2); }
+.ftype.pdf { color: #e5443a; } .ftype.word { color: #2b6cd8; } .ftype.ppt { color: #d9622b; } .ftype.excel { color: #1f8a4c; }
+.ftype.image { color: #af52de; } .ftype.code { color: #5e5ce6; } .ftype.audio { color: #ff2d55; } .ftype.video { color: #ff9500; }
+.finfo { flex: 1; min-width: 0; }
+.fname { font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fmeta { font-size: 13px; color: var(--text-2); margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-variant-numeric: tabular-nums; letter-spacing: -.005em; }
+.fmeta .tok { color: var(--text); font-weight: 500; }
+.fmeta .saved { color: var(--green); }
+.file.err .fmeta { color: var(--red); }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 980px; background: var(--blue-soft); color: var(--blue); cursor: help; letter-spacing: 0; }
+.factions { display: flex; gap: 4px; flex: none; }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--blue);
+  display: grid; place-items: center; cursor: pointer; font-size: 15px; transition: background .2s;
+}
+.icon-btn:hover:not(:disabled) { background: var(--blue-soft); }
+.icon-btn:disabled { color: var(--text-3); opacity: .5; cursor: default; }
+.icon-btn[aria-expanded="true"] { background: var(--blue-soft); }
+.spin { animation: spin 1s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.preview {
+  margin: 0 16px 16px 68px; padding: 14px 16px; max-height: 420px; overflow: auto; border-radius: var(--radius-m);
+  background: var(--code-bg); border: 1px solid var(--sep);
+  font: 13px/1.6 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* ---------- 底部工具列 ---------- */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; transform: translateY(110%); transition: transform .3s ease;
+  background: var(--bar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid var(--sep); padding: 12px max(16px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+}
+.dock.show { transform: none; }
+.dock-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+.summary { flex: 1; min-width: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.summary small { display: block; color: var(--text-3); font-size: 12px; letter-spacing: -.005em; }
+
+#toast {
+  position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 8px); opacity: 0; pointer-events: none; z-index: 20;
+  background: rgba(29, 29, 31, .92); color: #f5f5f7; padding: 10px 18px; border-radius: 980px; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 8px; transition: opacity .2s, transform .2s; backdrop-filter: blur(10px);
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+footer { text-align: center; color: var(--text-3); font-size: 12px; margin-top: 40px; letter-spacing: -.005em; display: flex; justify-content: center; align-items: center; gap: 6px; }
+footer i { font-size: 14px; }
+
+/* ---------- RWD ---------- */
+@media (max-width: 734px) {
+  main { padding-top: 36px; }
+  .hero h1 { font-size: 34px; }
+  .hero-logo { width: 88px; margin-bottom: 18px; }
+  .hero p { font-size: 17px; }
+  #drop { padding: 36px 20px; }
+  #drop h2 { font-size: 20px; }
+  .nav .select-wrap select { width: 44px; padding: 5px 0 5px 30px; color: transparent; }
+  .nav .select-wrap::after { display: none; }
+  .row-set { flex-wrap: wrap; }
+  .row-set .select-wrap { margin-left: 44px; width: calc(100% - 44px); }
+  .row-set .select-wrap select { max-width: none; width: 100%; text-align: left; background: var(--fill); color: var(--text); padding: 7px 28px 7px 10px; border-radius: 8px; }
+  .row-set .select-wrap::after { right: 10px; }
+  .preview { margin-left: 16px; }
+  .dock { padding-top: 10px; }
+  .dock-inner { flex-wrap: wrap; gap: 8px; }
+  .summary { flex-basis: 100%; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .summary small { display: none; }
+  .dock .btn { flex: 1 1 0; min-width: 0; padding: 9px 10px; font-size: 14px; }
+  .dock .btn span { overflow: hidden; text-overflow: ellipsis; }
+  #clearBtn { flex: 0 0 42px; padding: 9px 0; }
+  #clearBtn span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand"><img src="/static/dockshift-icon.svg" alt="">DockShift</div>
+    <div class="nav-tools">
+      <label class="select-wrap" title="Language">
+        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+        <span class="sr" data-i18n="uiLang"></span>
+        <select id="uiLang">
+          <option value="zh-Hant">繁體中文</option>
+          <option value="zh-Hans">简体中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
+      </label>
+      <label class="select-wrap" id="themeWrap">
+        <i class="fa-solid fa-circle-half-stroke" id="themeIcon" aria-hidden="true"></i>
+        <span class="sr" data-i18n="theme"></span>
+        <select id="theme">
+          <option value="auto" data-i18n="themeAuto"></option>
+          <option value="light" data-i18n="themeLight"></option>
+          <option value="dark" data-i18n="themeDark"></option>
+        </select>
+      </label>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" data-i18n-aria="tabsAria">
+  <div class="tabs-inner">
+    <button type="button" role="tab" data-tab="md"><i class="fa-brands fa-markdown" aria-hidden="true"></i><span data-i18n="tabMd"></span><span class="tab-count" hidden></span></button>
+    <button type="button" role="tab" data-tab="asr"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i><span data-i18n="tabAsr"></span><span class="tab-count" hidden></span></button>
+    <button type="button" role="tab" data-tab="audio"><i class="fa-solid fa-music" aria-hidden="true"></i><span data-i18n="tabAudio"></span><span class="tab-count" hidden></span></button>
+    <button type="button" role="tab" data-tab="video"><i class="fa-solid fa-film" aria-hidden="true"></i><span data-i18n="tabVideo"></span><span class="tab-count" hidden></span></button>
+    <button type="button" role="tab" data-tab="image"><i class="fa-solid fa-image" aria-hidden="true"></i><span data-i18n="tabImage"></span><span class="tab-count" hidden></span></button>
+  </div>
+</nav>
+
+<main>
+<div class="view" id="view-md">
+  <section class="hero">
+    <img class="hero-logo" src="/static/logo.svg" alt="" width="112" height="98">
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="subtitle"></p>
+    <div class="chips">
+      <span class="chip"><i class="fa-solid fa-feather" aria-hidden="true"></i><span data-i18n="chipLean"></span></span>
+      <span class="chip"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="chipOcr"></span></span>
+      <span class="chip"><i class="fa-solid fa-lock" aria-hidden="true"></i><span data-i18n="chipLocal"></span></span>
+    </div>
+  </section>
+
+  <section class="card" id="drop" tabindex="0" role="button" data-i18n-aria="dropAria">
+    <div class="icon"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></div>
+    <h2 data-i18n="dropTitle"></h2>
+    <p class="or" data-i18n="dropOr"></p>
+    <span class="btn primary"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span data-i18n="choose"></span></span>
+    <div class="ftypes" aria-hidden="true">
+      <i class="fa-regular fa-file-pdf"></i><i class="fa-regular fa-file-word"></i><i class="fa-regular fa-file-powerpoint"></i>
+      <i class="fa-regular fa-file-excel"></i><i class="fa-regular fa-file-image"></i><i class="fa-regular fa-file-audio"></i><i class="fa-regular fa-file-code"></i>
+    </div>
+    <p class="formats" id="fmts"></p>
+  </section>
+  <input id="picker" type="file" multiple hidden>
+  <form class="card" id="urlForm" autocomplete="off">
+    <i class="fa-solid fa-link" aria-hidden="true"></i>
+    <input id="urlInput" type="text" inputmode="url" spellcheck="false" data-i18n-ph="urlPh" data-i18n-aria="urlPh">
+    <button class="btn primary" type="submit" id="urlAdd"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="urlAdd"></span></button>
+  </form>
+
+  <h3 class="section-title"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="settings"></span></h3>
+  <section class="card group">
+    <div class="row-set">
+      <div class="ico"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></div>
+      <label class="label" for="optOcr"><span data-i18n="ocrMode"></span><small data-i18n="ocrModeHint"></small></label>
+      <span class="select-wrap"><select id="optOcr">
+        <option value="auto" data-i18n="ocrAuto"></option>
+        <option value="always" data-i18n="ocrAlways"></option>
+        <option value="off" data-i18n="ocrOff"></option>
+      </select></span>
+    </div>
+    <div class="row-set">
+      <div class="ico indigo"><i class="fa-solid fa-language" aria-hidden="true"></i></div>
+      <label class="label" for="optLang"><span data-i18n="ocrLang"></span><small data-i18n="ocrLangHint"></small></label>
+      <span class="select-wrap"><select id="optLang"></select></span>
+    </div>
+    <div class="row-set">
+      <div class="ico teal"><i class="fa-solid fa-heading" aria-hidden="true"></i></div>
+      <label class="label" for="optHeader"><span data-i18n="header"></span><small data-i18n="headerHint"></small></label>
+      <span class="select-wrap"><select id="optHeader">
+        <option value="title" data-i18n="headerTitle"></option>
+        <option value="comment" data-i18n="headerComment"></option>
+        <option value="none" data-i18n="headerNone"></option>
+      </select></span>
+    </div>
+    <div class="row-set">
+      <div class="ico gray"><i class="fa-solid fa-scissors" aria-hidden="true"></i></div>
+      <label class="label" for="optRepeat"><span data-i18n="repeat"></span><small data-i18n="repeatHint"></small></label>
+      <span class="switch"><input type="checkbox" id="optRepeat" role="switch"><span></span></span>
+    </div>
+    <div class="row-set">
+      <div class="ico gray"><i class="fa-regular fa-image" aria-hidden="true"></i></div>
+      <label class="label" for="optImages"><span data-i18n="images"></span><small data-i18n="imagesHint"></small></label>
+      <span class="switch"><input type="checkbox" id="optImages" role="switch"><span></span></span>
+    </div>
+  </section>
+
+  <div id="filesSection" hidden>
+    <h3 class="section-title"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span data-i18n="files"></span></h3>
+    <section class="card group" id="list" aria-live="polite"></section>
+  </div>
+</div>
+
+<div class="view" id="view-asr" hidden>
+  <section class="hero mhero">
+    <div class="mhero-icon asr"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i></div>
+    <h1 data-i18n="asrTitle"></h1>
+    <p data-i18n="asrSub"></p>
+    <div class="chips">
+      <span class="chip"><i class="fa-solid fa-language" aria-hidden="true"></i><span data-i18n="chipMix"></span></span>
+      <span class="chip"><i class="fa-solid fa-user-group" aria-hidden="true"></i><span data-i18n="chipSpk"></span></span>
+      <span class="chip"><i class="fa-regular fa-clock" aria-hidden="true"></i><span data-i18n="chipTs"></span></span>
+      <span class="chip"><i class="fa-solid fa-lock" aria-hidden="true"></i><span data-i18n="chipLocal"></span></span>
+    </div>
+  </section>
+  <p class="asr-missing card" id="asrMissing" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-i18n="asrMissing"></span><code>docker compose run --rm setup</code></p>
+
+  <section class="card" id="rec" hidden>
+    <button class="rec-btn" id="recBtn" type="button"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button>
+    <div class="rec-info"><div class="rec-title" data-i18n="recTitle"></div><div class="rec-sub" id="recSub" aria-live="polite"></div></div>
+    <canvas id="recLevel" width="192" height="56" aria-hidden="true"></canvas>
+    <span class="rec-time" id="recTime">00:00</span>
+    <button class="icon-btn" id="recPause" type="button" hidden><i class="fa-solid fa-pause" aria-hidden="true"></i></button>
+    <button class="icon-btn" id="recCancel" type="button" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+  </section>
+
+  <section class="card mdrop" id="asrDrop" tabindex="0" role="button" data-i18n-aria="dropAria">
+    <div class="icon audio"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></div>
+    <h2 data-i18n="asrDropTitle"></h2>
+    <p class="or" data-i18n="dropOr"></p>
+    <span class="btn primary"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span data-i18n="choose"></span></span>
+    <p class="formats" id="asrFmts"></p>
+  </section>
+  <input id="asrPicker" type="file" multiple hidden>
+
+  <h3 class="section-title"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="settings"></span></h3>
+  <section class="card group">
+    <div class="row-set" id="rowAsrLang">
+      <div class="ico pink"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i></div>
+      <label class="label" for="optAsr"><span data-i18n="asrLang"></span><small data-i18n="asrLangHint"></small></label>
+      <span class="select-wrap"><select id="optAsr">
+        <option value="auto" data-i18n="asrAutoMix"></option>
+        <option value="zh-Hant" data-i18n="asrZhHant"></option>
+        <option value="zh-Hans" data-i18n="asrZhHans"></option>
+        <option value="en" data-i18n="asrEn"></option>
+        <option value="ja" data-i18n="asrJa"></option>
+      </select></span>
+    </div>
+    <div class="row-set" id="rowSpk">
+      <div class="ico pink"><i class="fa-solid fa-user-group" aria-hidden="true"></i></div>
+      <label class="label" for="optSpk"><span data-i18n="speakers"></span><small data-i18n="speakersHint"></small></label>
+      <span class="select-wrap"><select id="optSpk"></select></span>
+    </div>
+    <div class="row-set" id="rowTs">
+      <div class="ico orange"><i class="fa-regular fa-clock" aria-hidden="true"></i></div>
+      <label class="label" for="optTs"><span data-i18n="timestamps"></span><small data-i18n="timestampsHint"></small></label>
+      <span class="switch"><input type="checkbox" id="optTs" role="switch" checked><span></span></span>
+    </div>
+  </section>
+
+  <div id="asrFilesSection" hidden>
+    <h3 class="section-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span data-i18n="transcripts"></span></h3>
+    <section class="card group" id="asrList" aria-live="polite"></section>
+  </div>
+</div>
+
+  <footer><i class="fa-brands fa-docker" aria-hidden="true"></i><span data-i18n="footer"></span></footer>
+</main>
+
+<div class="dock" id="dock">
+  <div class="dock-inner">
+    <div class="summary" id="summary"></div>
+    <button class="btn" id="clearBtn" data-i18n-aria="clear"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span data-i18n="clear"></span></button>
+    <button class="btn" id="copyAll"><i class="fa-regular fa-copy" aria-hidden="true"></i><span data-i18n="copyAll"></span></button>
+    <button class="btn primary" id="dlAll"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-i18n="downloadAll"></span></button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------------- 介面語言 ---------------- */
+const I18N = {
+  "zh-Hant": {
+    uiLang: "介面語言", theme: "外觀", themeAuto: "自動", themeLight: "淺色", themeDark: "深色",
+    title: "文件轉 Markdown", subtitle: "把 PDF、PowerPoint、Word、Excel、掃描檔與錄音轉成精簡的 Markdown，提供給 AI 時更省 token。",
+    privacy: "檔案只在這台電腦的 Docker 容器內處理", dropAria: "選擇或拖移檔案",
+    dropTitle: "將檔案拖移到這裡", dropOr: "可以一次加入多個檔案", choose: "選擇檔案", recTitle: "錄音", recIdle: "用麥克風錄音，停止後自動轉成逐字稿", recOn: "錄音中，按方塊停止並轉成文字", recPausedTxt: "已暫停", recStart: "開始錄音", recStop: "停止並轉換", recPause: "暫停", recResume: "繼續", recCancel: "捨棄這段錄音", recDenied: "無法使用麥克風，請在瀏覽器允許麥克風權限", recFile: "錄音", recLeave: "錄音還沒結束，確定要離開嗎？",
+    formats: "支援 {f}", maxSize: "單檔上限 {n} MB", ocrUnavailable: "OCR 未啟用",
+    settings: "轉換設定",
+    ocrMode: "掃描檔 OCR", ocrModeHint: "辨識掃描版 PDF 與圖片中的文字",
+    ocrAuto: "自動", ocrAlways: "每頁都辨識", ocrOff: "關閉",
+    ocrLang: "OCR 語言", ocrLangHint: "自動偵測會從英文、繁中、簡中、日文中挑選",
+    header: "檔首標記", headerHint: "在每份 Markdown 開頭標示來源檔名",
+    headerTitle: "# 檔名", headerComment: "HTML 註解", headerNone: "不加",
+    repeat: "移除重複的頁首頁尾", repeatHint: "適用於 PDF，可能誤刪每頁都有的內文",
+    images: "保留圖片連結", imagesHint: "預設只保留圖片的替代文字",
+    files: "檔案", queued: "等待中", running: "轉換中", runningOcr: "轉換中，掃描檔需要較長時間",
+    unsupported: "不支援這種格式", failed: "轉換失敗", saved: "省 {n}%",
+    noExt: "無副檔名", urlPh: "或貼上連結：網頁、PDF、YouTube、錄音檔網址…（可一次貼多個）", urlAdd: "加入", urlBad: "沒有找到有效的連結（需以 http:// 或 https:// 開頭）",
+    errMsg: {
+      unsupported_format: "不支援 {ext} 格式", bad_param: "參數 {name} 的值不正確", upload_missing: "沒有收到檔案",
+      lang_format: "語言代碼格式錯誤：{lang}", lang_missing: "未安裝語言包：{missing}",
+      too_large: "檔案超過 {max} MB 上限", needs_libreoffice: "{ext} 格式需要 LibreOffice，但目前沒有安裝",
+      office_convert_failed: "無法轉換這個 Office 檔案，可能已損壞或有密碼保護", image_needs_ocr: "圖片需要 OCR，請在設定中開啟掃描檔 OCR",
+      ocr_failed: "OCR 辨識失敗", no_ocr_langs: "沒有可用的 OCR 語言包", too_many_pages: "需要 OCR 的頁數（{pages} 頁）超過上限 {max} 頁",
+      corrupt_file: "無法讀取檔案，可能已損壞、有密碼保護，或副檔名與內容不符", timeout: "處理逾時，檔案可能太大或太複雜",
+      url_invalid: "網址格式不正確", url_fetch_failed: "無法下載這個連結：{detail}", asr_unavailable: "錄音轉文字功能未安裝", no_speech: "錄音中沒有偵測到語音", conversion_failed: "轉換失敗：{detail}", network: "無法連線到轉換服務，請確認 Docker 容器正在執行", http: "伺服器錯誤（HTTP {status}）",
+    },
+    ocrPages: "OCR {a}/{b} 頁", ocr: "OCR", ocrTip: "已辨識第 {p} 頁。OCR 可能有錯字，重要內容請對照原檔；語言偵測錯誤時，可在「OCR 語言」手動指定。",
+    preview: "預覽", collapse: "收合", copy: "複製", download: "下載", copied: "已複製", copyFailed: "無法複製，請改用下載",
+    clear: "清除", copyAll: "全部複製", downloadAll: "下載合併檔", busy: "仍有檔案在轉換中",
+    done: "{n} 個已完成", pending: "{n} 個處理中", errors: "{n} 個失敗", total: "共 {n} tokens",
+    tokenNote: "Token 以 cl100k 估算，與各家 AI 的實際計數略有差異",
+    footer: "DockShift · 在 Docker 中執行", chipAsr: "錄音轉文字", asrLang: "錄音語言", asrLangHint: "錄音與影片用 Whisper 在本機轉成文字", asrAuto: "自動偵測", asrZhHant: "中文（繁體）", asrZhHans: "中文（簡體）", asrEn: "英文", asrJa: "日文", timestamps: "逐字稿時間戳記", timestampsHint: "每段開頭標示時間，關閉可再省一些 token", runningAsr: "轉錄中，錄音需要較長時間", asrBadge: "Whisper", langName: { zh: "中文", en: "英文", ja: "日文" }, speakers: "區分說話者", speakersHint: "在逐字稿標示 Speaker 1、2、3…", spkOff: "關閉", spkAuto: "自動判斷人數", spkN: "{n} 人", spkBadge: "{n} 位說話者", asrAutoMix: "自動（中英文可混用）", tabAsr: "錄音轉文字", asrTitle: "錄音轉逐字稿", asrSub: "用麥克風錄音或上傳錄音、影片，在本機用 Whisper 轉成 Markdown 逐字稿。", chipMix: "中英文自然切換", chipSpk: "區分說話者", chipTs: "時間戳記", asrDropTitle: "將錄音或影片拖移到這裡", transcripts: "逐字稿", asrAllName: "逐字稿合併", asrMissing: "語音模型尚未下載，請在專案資料夾執行一次：", chipLean: "精簡輸出", chipOcr: "掃描檔 OCR", chipLocal: "只在本機處理",
+    langs: { auto: "自動偵測", "chi_tra+eng": "繁體中文＋英文", "chi_sim+eng": "簡體中文＋英文", "jpn+eng": "日文＋英文", eng: "英文" },
+    short: { "chi_tra+eng": "繁中", "chi_sim+eng": "簡中", "jpn+eng": "日文", eng: "英文" },
+  },
+  "zh-Hans": {
+    uiLang: "界面语言", theme: "外观", themeAuto: "自动", themeLight: "浅色", themeDark: "深色",
+    title: "文档转 Markdown", subtitle: "将 PDF、PowerPoint、Word、Excel、扫描件与录音转换为精简的 Markdown，提供给 AI 时更省 token。",
+    privacy: "文件仅在这台电脑的 Docker 容器内处理", dropAria: "选择或拖放文件",
+    dropTitle: "将文件拖放到这里", dropOr: "可以一次添加多个文件", choose: "选择文件", recTitle: "录音", recIdle: "用麦克风录音，停止后自动转换为逐字稿", recOn: "录音中，点方块停止并转换为文字", recPausedTxt: "已暂停", recStart: "开始录音", recStop: "停止并转换", recPause: "暂停", recResume: "继续", recCancel: "丢弃这段录音", recDenied: "无法使用麦克风，请在浏览器中允许麦克风权限", recFile: "录音", recLeave: "录音还没结束，确定要离开吗？",
+    formats: "支持 {f}", maxSize: "单个文件上限 {n} MB", ocrUnavailable: "OCR 未启用",
+    settings: "转换设置",
+    ocrMode: "扫描件 OCR", ocrModeHint: "识别扫描版 PDF 与图片中的文字",
+    ocrAuto: "自动", ocrAlways: "每页都识别", ocrOff: "关闭",
+    ocrLang: "OCR 语言", ocrLangHint: "自动检测会从英文、繁中、简中、日文中选择",
+    header: "文件头标记", headerHint: "在每份 Markdown 开头标注来源文件名",
+    headerTitle: "# 文件名", headerComment: "HTML 注释", headerNone: "不添加",
+    repeat: "移除重复的页眉页脚", repeatHint: "适用于 PDF，可能误删每页都有的正文",
+    images: "保留图片链接", imagesHint: "默认只保留图片的替代文字",
+    files: "文件", queued: "等待中", running: "转换中", runningOcr: "转换中，扫描件需要较长时间",
+    unsupported: "不支持此格式", failed: "转换失败", saved: "省 {n}%",
+    noExt: "无扩展名", urlPh: "或粘贴链接：网页、PDF、YouTube、音频网址…（可一次粘贴多个）", urlAdd: "添加", urlBad: "没有找到有效的链接（需以 http:// 或 https:// 开头）",
+    errMsg: {
+      unsupported_format: "不支持 {ext} 格式", bad_param: "参数 {name} 的值不正确", upload_missing: "未收到文件",
+      lang_format: "语言代码格式错误：{lang}", lang_missing: "未安装语言包：{missing}",
+      too_large: "文件超过 {max} MB 上限", needs_libreoffice: "{ext} 格式需要 LibreOffice，但当前未安装",
+      office_convert_failed: "无法转换此 Office 文件，可能已损坏或有密码保护", image_needs_ocr: "图片需要 OCR，请在设置中开启扫描件 OCR",
+      ocr_failed: "OCR 识别失败", no_ocr_langs: "没有可用的 OCR 语言包", too_many_pages: "需要 OCR 的页数（{pages} 页）超过上限 {max} 页",
+      corrupt_file: "无法读取文件，可能已损坏、有密码保护，或扩展名与内容不符", timeout: "处理超时，文件可能太大或太复杂",
+      url_invalid: "网址格式不正确", url_fetch_failed: "无法下载这个链接：{detail}", asr_unavailable: "录音转文字功能未安装", no_speech: "录音中没有检测到语音", conversion_failed: "转换失败：{detail}", network: "无法连接到转换服务，请确认 Docker 容器正在运行", http: "服务器错误（HTTP {status}）",
+    },
+    ocrPages: "OCR {a}/{b} 页", ocr: "OCR", ocrTip: "已识别第 {p} 页。OCR 可能有错字，重要内容请对照原文件；语言检测错误时，可在“OCR 语言”中手动指定。",
+    preview: "预览", collapse: "收起", copy: "复制", download: "下载", copied: "已复制", copyFailed: "无法复制，请改用下载",
+    clear: "清除", copyAll: "全部复制", downloadAll: "下载合并文件", busy: "仍有文件在转换中",
+    done: "{n} 个已完成", pending: "{n} 个处理中", errors: "{n} 个失败", total: "共 {n} tokens",
+    tokenNote: "Token 按 cl100k 估算，与各家 AI 的实际计数略有差异",
+    footer: "DockShift · 在 Docker 中运行", chipAsr: "录音转文字", asrLang: "录音语言", asrLangHint: "录音与视频用 Whisper 在本机转换为文字", asrAuto: "自动检测", asrZhHant: "中文（繁体）", asrZhHans: "中文（简体）", asrEn: "英文", asrJa: "日文", timestamps: "逐字稿时间戳", timestampsHint: "每段开头标注时间，关闭可再省一些 token", runningAsr: "转录中，录音需要较长时间", asrBadge: "Whisper", langName: { zh: "中文", en: "英文", ja: "日文" }, speakers: "区分说话人", speakersHint: "在逐字稿标注 Speaker 1、2、3…", spkOff: "关闭", spkAuto: "自动判断人数", spkN: "{n} 人", spkBadge: "{n} 位说话人", asrAutoMix: "自动（中英文可混用）", tabAsr: "录音转文字", asrTitle: "录音转逐字稿", asrSub: "用麦克风录音或上传录音、视频，在本机用 Whisper 转换为 Markdown 逐字稿。", chipMix: "中英文自然切换", chipSpk: "区分说话人", chipTs: "时间戳", asrDropTitle: "将录音或视频拖放到这里", transcripts: "逐字稿", asrAllName: "逐字稿合并", asrMissing: "语音模型尚未下载，请在项目文件夹执行一次：", chipLean: "精简输出", chipOcr: "扫描件 OCR", chipLocal: "仅在本机处理",
+    langs: { auto: "自动检测", "chi_tra+eng": "繁体中文＋英文", "chi_sim+eng": "简体中文＋英文", "jpn+eng": "日文＋英文", eng: "英文" },
+    short: { "chi_tra+eng": "繁中", "chi_sim+eng": "简中", "jpn+eng": "日文", eng: "英文" },
+  },
+  en: {
+    uiLang: "Language", theme: "Appearance", themeAuto: "Auto", themeLight: "Light", themeDark: "Dark",
+    title: "Documents to Markdown", subtitle: "Turn PDFs, PowerPoint, Word, Excel, scans and recordings into lean Markdown that uses fewer tokens with any AI.",
+    privacy: "Files are processed only in a Docker container on this computer", dropAria: "Choose or drop files",
+    dropTitle: "Drop files here", dropOr: "You can add several files at once", choose: "Choose Files", recTitle: "Record", recIdle: "Record with your microphone; it’s transcribed when you stop", recOn: "Recording — press the square to stop and transcribe", recPausedTxt: "Paused", recStart: "Start Recording", recStop: "Stop and Transcribe", recPause: "Pause", recResume: "Resume", recCancel: "Discard Recording", recDenied: "Can’t use the microphone. Allow microphone access in your browser.", recFile: "Recording", recLeave: "A recording is still in progress. Leave anyway?",
+    formats: "Supports {f}", maxSize: "Up to {n} MB per file", ocrUnavailable: "OCR not available",
+    settings: "Conversion Settings",
+    ocrMode: "OCR for Scans", ocrModeHint: "Recognize text in scanned PDFs and images",
+    ocrAuto: "Automatic", ocrAlways: "Every Page", ocrOff: "Off",
+    ocrLang: "OCR Language", ocrLangHint: "Auto-detect chooses among English, Traditional and Simplified Chinese, and Japanese",
+    header: "Source Header", headerHint: "Mark each Markdown file with its source file name",
+    headerTitle: "# File Name", headerComment: "HTML Comment", headerNone: "None",
+    repeat: "Remove Repeated Headers and Footers", repeatHint: "For PDFs. May remove text that appears on every page",
+    images: "Keep Image Links", imagesHint: "By default only alt text is kept",
+    files: "Files", queued: "Waiting", running: "Converting", runningOcr: "Converting — scans take longer",
+    unsupported: "Unsupported format", failed: "Conversion failed", saved: "{n}% smaller",
+    noExt: "no extension", urlPh: "Or paste links: web pages, PDFs, YouTube, audio URLs… (several at once is fine)", urlAdd: "Add", urlBad: "No valid link found (must start with http:// or https://)",
+    errMsg: {
+      unsupported_format: "{ext} files aren’t supported", bad_param: "Invalid value for {name}", upload_missing: "No file was received",
+      lang_format: "Invalid language code: {lang}", lang_missing: "Language pack not installed: {missing}",
+      too_large: "File is larger than the {max} MB limit", needs_libreoffice: "{ext} files need LibreOffice, which isn’t installed",
+      office_convert_failed: "This Office file couldn’t be converted. It may be damaged or password-protected.", image_needs_ocr: "Images need OCR. Turn on OCR for Scans in the settings.",
+      ocr_failed: "Text recognition failed", no_ocr_langs: "No OCR language packs are available", too_many_pages: "{pages} pages need OCR, more than the limit of {max}",
+      corrupt_file: "The file couldn’t be read. It may be damaged, password-protected, or have the wrong extension.", timeout: "Processing timed out. The file may be too large or complex.",
+      url_invalid: "That isn’t a valid link", url_fetch_failed: "Couldn’t download this link: {detail}", asr_unavailable: "Audio transcription isn’t installed", no_speech: "No speech was detected in the recording", conversion_failed: "Conversion failed: {detail}", network: "Can’t reach the conversion service. Make sure the Docker container is running.", http: "Server error (HTTP {status})",
+    },
+    ocrPages: "OCR {a}/{b} pages", ocr: "OCR", ocrTip: "OCR used on page {p}. Recognition may contain errors, so check important details against the original. If the language was detected wrongly, choose it under OCR Language.",
+    preview: "Preview", collapse: "Hide", copy: "Copy", download: "Download", copied: "Copied", copyFailed: "Couldn’t copy. Try downloading instead.",
+    clear: "Clear", copyAll: "Copy All", downloadAll: "Download All", busy: "Files are still converting",
+    done: "{n} done", pending: "{n} in progress", errors: "{n} failed", total: "{n} tokens",
+    tokenNote: "Tokens estimated with cl100k; each AI’s actual count may differ slightly",
+    footer: "DockShift · Running in Docker", chipAsr: "Audio transcription", asrLang: "Recording Language", asrLangHint: "Recordings and videos are transcribed on this computer with Whisper", asrAuto: "Auto-detect", asrZhHant: "Chinese (Traditional)", asrZhHans: "Chinese (Simplified)", asrEn: "English", asrJa: "Japanese", timestamps: "Transcript Timestamps", timestampsHint: "Mark each paragraph with its time. Turn off to save a few more tokens.", runningAsr: "Transcribing — recordings take longer", asrBadge: "Whisper", langName: { zh: "Chinese", en: "English", ja: "Japanese" }, speakers: "Identify Speakers", speakersHint: "Label the transcript with Speaker 1, 2, 3…", spkOff: "Off", spkAuto: "Detect automatically", spkN: "{n} people", spkBadge: "{n} speakers", asrAutoMix: "Auto (mixed languages OK)", tabAsr: "Transcribe", asrTitle: "Recordings to Transcripts", asrSub: "Record with your microphone or add recordings and videos. Whisper turns them into Markdown transcripts on this computer.", chipMix: "Mixed languages", chipSpk: "Speaker labels", chipTs: "Timestamps", asrDropTitle: "Drop recordings or videos here", transcripts: "Transcripts", asrAllName: "Transcripts", asrMissing: "The speech models haven’t been downloaded yet. Run this once in the project folder:", chipLean: "Lean output", chipOcr: "OCR for scans", chipLocal: "Stays on this computer",
+    langs: { auto: "Auto-detect", "chi_tra+eng": "Traditional Chinese + English", "chi_sim+eng": "Simplified Chinese + English", "jpn+eng": "Japanese + English", eng: "English" },
+    short: { "chi_tra+eng": "Trad. Chinese", "chi_sim+eng": "Simp. Chinese", "jpn+eng": "Japanese", eng: "English" },
+  },
+  ja: {
+    uiLang: "表示言語", theme: "外観", themeAuto: "自動", themeLight: "ライト", themeDark: "ダーク",
+    title: "書類を Markdown に", subtitle: "PDF、PowerPoint、Word、Excel、スキャンした書類や録音を簡潔な Markdown に変換し、AI で使うトークンを節約します。",
+    privacy: "ファイルはこのコンピュータの Docker コンテナ内でのみ処理されます", dropAria: "ファイルを選択またはドロップ",
+    dropTitle: "ここにファイルをドロップ", dropOr: "複数のファイルをまとめて追加できます", choose: "ファイルを選択", recTitle: "録音", recIdle: "マイクで録音し、停止すると自動で文字起こしします", recOn: "録音中（四角を押すと停止して文字起こし）", recPausedTxt: "一時停止中", recStart: "録音を開始", recStop: "停止して文字起こし", recPause: "一時停止", recResume: "再開", recCancel: "録音を破棄", recDenied: "マイクを使用できません。ブラウザでマイクへのアクセスを許可してください", recFile: "録音", recLeave: "録音中です。ページを離れますか？",
+    formats: "対応形式 {f}", maxSize: "1 ファイル最大 {n} MB", ocrUnavailable: "OCR は利用できません",
+    settings: "変換設定",
+    ocrMode: "スキャンの OCR", ocrModeHint: "スキャンした PDF や画像の文字を認識します",
+    ocrAuto: "自動", ocrAlways: "すべてのページ", ocrOff: "オフ",
+    ocrLang: "OCR の言語", ocrLangHint: "自動検出では英語・繁体字・簡体字・日本語から選びます",
+    header: "ファイル名の見出し", headerHint: "各 Markdown の先頭に元のファイル名を付けます",
+    headerTitle: "# ファイル名", headerComment: "HTML コメント", headerNone: "なし",
+    repeat: "繰り返すヘッダーとフッターを削除", repeatHint: "PDF 向け。全ページにある本文も削除される場合があります",
+    images: "画像のリンクを残す", imagesHint: "標準では代替テキストのみ残します",
+    files: "ファイル", queued: "待機中", running: "変換中", runningOcr: "変換中（スキャンは時間がかかります）",
+    unsupported: "対応していない形式です", failed: "変換できませんでした", saved: "{n}% 削減",
+    noExt: "拡張子なし", urlPh: "またはリンクを貼り付け：Web ページ、PDF、YouTube、音声の URL…（複数可）", urlAdd: "追加", urlBad: "有効なリンクが見つかりません（http:// または https:// で始まる必要があります）",
+    errMsg: {
+      unsupported_format: "{ext} 形式には対応していません", bad_param: "{name} の値が正しくありません", upload_missing: "ファイルを受信できませんでした",
+      lang_format: "言語コードの形式が正しくありません：{lang}", lang_missing: "言語パックがインストールされていません：{missing}",
+      too_large: "ファイルが上限の {max} MB を超えています", needs_libreoffice: "{ext} 形式には LibreOffice が必要ですが、インストールされていません",
+      office_convert_failed: "この Office ファイルを変換できませんでした。破損しているか、パスワードで保護されている可能性があります", image_needs_ocr: "画像には OCR が必要です。設定でスキャンの OCR をオンにしてください",
+      ocr_failed: "文字認識に失敗しました", no_ocr_langs: "利用できる OCR 言語パックがありません", too_many_pages: "OCR が必要なページ数（{pages} ページ）が上限の {max} ページを超えています",
+      corrupt_file: "ファイルを読み込めませんでした。破損している、パスワードで保護されている、または拡張子が内容と一致していない可能性があります", timeout: "処理がタイムアウトしました。ファイルが大きすぎるか複雑すぎる可能性があります",
+      url_invalid: "リンクの形式が正しくありません", url_fetch_failed: "このリンクをダウンロードできませんでした：{detail}", asr_unavailable: "音声の文字起こし機能がインストールされていません", no_speech: "録音から音声を検出できませんでした", conversion_failed: "変換できませんでした：{detail}", network: "変換サービスに接続できません。Docker コンテナが動作しているか確認してください", http: "サーバーエラー（HTTP {status}）",
+    },
+    ocrPages: "OCR {a}/{b} ページ", ocr: "OCR", ocrTip: "{p} ページ目を OCR で認識しました。誤認識の可能性があるため、重要な内容は原本で確認してください。言語の検出が違う場合は「OCR の言語」で指定できます。",
+    preview: "プレビュー", collapse: "閉じる", copy: "コピー", download: "ダウンロード", copied: "コピーしました", copyFailed: "コピーできませんでした。ダウンロードをお使いください",
+    clear: "消去", copyAll: "すべてコピー", downloadAll: "一括ダウンロード", busy: "変換中のファイルがあります",
+    done: "{n} 件完了", pending: "{n} 件処理中", errors: "{n} 件失敗", total: "合計 {n} トークン",
+    tokenNote: "トークン数は cl100k による推定で、各 AI の実際の数とは多少異なります",
+    footer: "DockShift · Docker で動作", chipAsr: "音声の文字起こし", asrLang: "録音の言語", asrLangHint: "録音や動画は Whisper でこのコンピュータ内で文字起こしします", asrAuto: "自動検出", asrZhHant: "中国語（繁体字）", asrZhHans: "中国語（簡体字）", asrEn: "英語", asrJa: "日本語", timestamps: "タイムスタンプ", timestampsHint: "各段落の先頭に時刻を付けます。オフにするとさらにトークンを節約できます", runningAsr: "文字起こし中（録音は時間がかかります）", asrBadge: "Whisper", langName: { zh: "中国語", en: "英語", ja: "日本語" }, speakers: "話者の区別", speakersHint: "文字起こしに Speaker 1、2、3… を付けます", spkOff: "オフ", spkAuto: "人数を自動判定", spkN: "{n} 人", spkBadge: "話者 {n} 人", asrAutoMix: "自動（言語の混在に対応）", tabAsr: "文字起こし", asrTitle: "録音を文字起こし", asrSub: "マイクで録音するか、録音や動画を追加すると、このコンピュータ内で Whisper が Markdown の文字起こしにします。", chipMix: "言語の混在に対応", chipSpk: "話者の区別", chipTs: "タイムスタンプ", asrDropTitle: "録音や動画をここにドロップ", transcripts: "文字起こし", asrAllName: "文字起こし", asrMissing: "音声モデルがまだダウンロードされていません。プロジェクトのフォルダで一度実行してください：", chipLean: "簡潔な出力", chipOcr: "スキャンの OCR", chipLocal: "このコンピュータ内で処理",
+    langs: { auto: "自動検出", "chi_tra+eng": "繁体字中国語＋英語", "chi_sim+eng": "簡体字中国語＋英語", "jpn+eng": "日本語＋英語", eng: "英語" },
+    short: { "chi_tra+eng": "繁体字", "chi_sim+eng": "簡体字", "jpn+eng": "日本語", eng: "英語" },
+  },
+};
+const HTML_LANG = { "zh-Hant": "zh-Hant-TW", "zh-Hans": "zh-Hans", en: "en", ja: "ja" };
+const store = {
+  get(k) { try { return localStorage.getItem("dockshift." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("dockshift." + k, v); } catch {} },
+};
+function pickLang() {
+  const saved = store.get("lang"); if (saved && I18N[saved]) return saved;
+  for (const l of navigator.languages || [navigator.language || ""]) {
+    const s = l.toLowerCase();
+    if (s.startsWith("zh")) return /hans|cn|sg|my/.test(s) ? "zh-Hans" : "zh-Hant";
+    if (s.startsWith("ja")) return "ja";
+    if (s.startsWith("en")) return "en";
+  }
+  return "zh-Hant";
+}
+let lang = pickLang();
+const t = (k, vars = {}) => (I18N[lang][k] ?? I18N["zh-Hant"][k] ?? k).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? "");
+const fmtNum = (n) => n.toLocaleString(HTML_LANG[lang]);
+// 伺服器只回傳錯誤代碼與參數，這裡依介面語言組出訊息；切換語言時已顯示的錯誤也會重新翻譯
+function errText(err) {
+  if (!err) return t("failed");
+  const tpl = (I18N[lang].errMsg || {})[err.code] ?? I18N["zh-Hant"].errMsg[err.code];
+  if (!tpl) return err.error || t("failed");
+  const p = { ...(err.params || {}) };
+  if (p.ext === "(none)") p.ext = t("noExt");
+  return tpl.replace(/\{(\w+)\}/g, (_, k) => p[k] ?? "");
+}
+
+/* ---------------- 主題 ---------------- */
+const themeSel = document.querySelector("#theme");
+const THEME_ICON = { auto: "fa-circle-half-stroke", light: "fa-sun", dark: "fa-moon" };
+function applyTheme(v) {
+  if (!THEME_ICON[v]) v = "auto";
+  if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  themeSel.value = v;
+  document.getElementById("themeIcon").className = "fa-solid " + THEME_ICON[v];
+  store.set("theme", v);
+}
+themeSel.addEventListener("change", () => applyTheme(themeSel.value));
+applyTheme(store.get("theme") || "auto");
+
+/* ---------------- 狀態 ---------------- */
+const $ = (s) => document.querySelector(s);
+const drop = $("#drop"), picker = $("#picker"), list = $("#list"), asrPicker = $("#asrPicker");
+const items = [], queue = [];
+const scopeNow = () => document.body.dataset.tab === "asr" ? "asr" : "md";  // 目前分頁的檔案清單
+let running = 0, seq = 0, server = { formats: [], max_mb: 0, ocr: true, ocr_langs: { auto: "" }, ocr_lang: "auto" };
+const CONCURRENCY = 2;
+const OCR_EXT = /\.(pdf|png|jpe?g|tiff?|bmp|webp|gif)$/i;
+
+// 取副檔名（不含點）；沒有副檔名回傳空字串
+const extOf = (name) => { const i = name.lastIndexOf("."); return i > 0 ? name.slice(i + 1).toLowerCase() : ""; };
+function typeOf(name) {
+  const e = extOf(name);
+  if (e === "pdf") return ["pdf", "fa-file-pdf"];
+  if (["doc", "docx", "odt", "rtf"].includes(e)) return ["word", "fa-file-word"];
+  if (["ppt", "pptx", "odp"].includes(e)) return ["ppt", "fa-file-powerpoint"];
+  if (["xls", "xlsx", "ods", "csv"].includes(e)) return ["excel", "fa-file-excel"];
+  if (["png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp", "gif"].includes(e)) return ["image", "fa-file-image"];
+  if (["html", "htm", "json", "xml", "ipynb", "md"].includes(e)) return ["code", "fa-file-code"];
+  if (["mp3", "m4a", "wav", "flac", "ogg", "oga", "opus", "aac", "wma", "amr"].includes(e)) return ["audio", "fa-file-audio"];
+  if (["mp4", "mov", "mkv", "m4v", "avi", "webm"].includes(e)) return ["video", "fa-file-video"];
+  return ["", "fa-file-lines"];
+}
+
+/* ---------------- 套用語言 ---------------- */
+function renderFormats() {
+  const parts = [];
+  if (server.formats.length) parts.push(t("formats", { f: server.formats.join(" ") }));
+  if (server.max_mb > 0) parts.push(t("maxSize", { n: server.max_mb }));
+  if (!server.ocr) parts.push(t("ocrUnavailable"));
+  $("#fmts").textContent = parts.join(" · ");
+  $("#asrFmts").textContent = server.audio_formats ? t("formats", { f: server.audio_formats.join(" ") }) : "";
+}
+function renderLangOptions() {
+  const sel = $("#optLang"), cur = sel.value || store.get("ocrLang") || server.ocr_lang;
+  sel.innerHTML = "";
+  for (const code of Object.keys(server.ocr_langs)) {
+    const o = document.createElement("option"); o.value = code;
+    o.textContent = I18N[lang].langs[code] || server.ocr_langs[code] || code; sel.append(o);
+  }
+  sel.value = code_in(cur) ? cur : "auto";
+  function code_in(c) { return c && c in server.ocr_langs; }
+}
+function applyLang() {
+  document.documentElement.lang = HTML_LANG[lang];
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $("#themeWrap").title = t("theme");
+  $("#uiLang").value = lang;
+  renderFormats(); renderLangOptions(); renderSpkOptions(); recUI();
+  items.forEach(render); updateDock();
+  if (window.mediaApplyLang) mediaApplyLang();
+}
+$("#uiLang").addEventListener("change", (e) => { lang = e.target.value; store.set("lang", lang); applyLang(); });
+
+/* ---------------- 設定 ---------------- */
+function renderSpkOptions() {
+  const sel = $("#optSpk"), v = sel.value || store.get("optSpk") || "auto";
+  sel.innerHTML = "";
+  for (const k of ["auto", "2", "3", "4", "5", "6", "off"]) {
+    const o = document.createElement("option"); o.value = k;
+    o.textContent = k === "auto" ? t("spkAuto") : k === "off" ? t("spkOff") : t("spkN", { n: k });
+    sel.append(o);
+  }
+  sel.value = v;
+}
+renderSpkOptions();
+for (const id of ["optOcr", "optHeader", "optAsr", "optSpk"]) {
+  const v = store.get(id); if (v) $("#" + id).value = v;
+  $("#" + id).addEventListener("change", (e) => { store.set(id, e.target.value); syncOcr(); });
+}
+for (const id of ["optRepeat", "optImages", "optTs"]) {
+  const v = store.get(id); if (v !== null) $("#" + id).checked = v === "1";
+  $("#" + id).addEventListener("change", (e) => store.set(id, e.target.checked ? "1" : "0"));
+}
+$("#optLang").addEventListener("change", (e) => store.set("ocrLang", e.target.value));
+function syncOcr() {
+  if (!server.ocr) { $("#optOcr").value = "off"; $("#optOcr").disabled = true; }
+  $("#optLang").disabled = $("#optOcr").value === "off";
+  $("#optAsr").disabled = $("#optTs").disabled = !server.asr;
+  $("#optSpk").disabled = !server.asr || !server.diarization;
+}
+
+fetch("/api/formats").then(r => r.json()).then(d => {
+  server = { ...server, ...d }; if (!d.ocr_langs) server.ocr_langs = { auto: "" };
+  recBox.hidden = !(server.asr && navigator.mediaDevices && window.MediaRecorder);
+  picker.accept = d.formats.join(",");
+  asrPicker.accept = ["audio/*", "video/*", ...(d.audio_formats || [])].join(",");
+  $("#asrMissing").hidden = !!d.asr;
+  renderFormats(); renderLangOptions(); syncOcr();
+}).catch(() => {});
+
+/* ---------------- 工具 ---------------- */
+function toast(msg, icon = "fa-circle-check") {
+  const el = $("#toast"); el.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
+  el.append(msg); el.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 1800);
+}
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+  a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast(t("copied")); }
+  catch { toast(t("copyFailed"), "fa-circle-exclamation"); }
+}
+
+/* ---------------- 檔案 ---------------- */
+function addFiles(files, scope = "md") { addItems([...files].map(file => ({ file, name: file.name })), scope); }
+function addUrls(urls) { addItems(urls.map(url => ({ url, name: url }))); }
+function addItems(entries, scope = "md") {
+  for (const { file, url, name } of entries) {
+    const it = { id: ++seq, scope, file, url, name, status: "queued", open: false };
+    const [cls, icon] = url ? ["web", "fa-globe"] : typeOf(name);
+    it.el = document.createElement("div");
+    it.el.className = "file";
+    it.el.innerHTML = `<div class="file-row">
+      <div class="ftype ${cls}"><i class="fa-regular ${icon}" aria-hidden="true"></i></div>
+      <div class="finfo"><div class="fname"></div><div class="fmeta"></div></div>
+      <div class="factions">
+        <button class="icon-btn" data-a="view"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
+        <button class="icon-btn" data-a="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
+        <button class="icon-btn" data-a="dl"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+      </div></div>`;
+    it.el.querySelector(".fname").textContent = name;
+    it.el.querySelector(".fname").title = url || name;
+    it.el.querySelector(".factions").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || it.status !== "done") return;
+      if (b.dataset.a === "copy") copy(it.md);
+      if (b.dataset.a === "dl") download(it.name + ".md", it.md);
+      if (b.dataset.a === "view") { it.open = !it.open; render(it); }
+    });
+    (scope === "asr" ? $("#asrList") : list).prepend(it.el);
+    items.push(it);
+    const ext = extOf(name) ? "." + extOf(name) : "";
+    const allowed = scope === "asr" ? (server.audio_formats || []) : server.formats;
+    if (!url && allowed.length && !allowed.includes(ext)) { it.status = "error"; it.err = { code: "unsupported_format", params: { ext: ext || "(none)" } }; render(it); continue; }
+    render(it); queue.push(it);
+  }
+  syncLists(); pump(); updateDock();
+}
+
+function render(it) {
+  const meta = it.el.querySelector(".fmeta");
+  it.el.classList.toggle("err", it.status === "error");
+  meta.innerHTML = "";
+  const add = (cls, text) => { const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = text; meta.append(s); return s; };
+  if (it.status === "queued") add("", t("queued"));
+  else if (it.status === "running") {
+    meta.insertAdjacentHTML("beforeend", '<i class="fa-solid fa-circle-notch spin" aria-hidden="true"></i>');
+    const kind = it.url ? "web" : typeOf(it.name)[0];
+    add("", kind === "audio" || kind === "video" ? t("runningAsr")
+          : !it.url && OCR_EXT.test(it.name) && $("#optOcr").value !== "off" ? t("runningOcr") : t("running"));
+  } else if (it.status === "error") {
+    meta.insertAdjacentHTML("beforeend", '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>');
+    const msg = errText(it.err);
+    const s = add("", msg); s.title = msg;
+  } else {
+    add("", fmtNum(it.raw) + " →"); add("tok", fmtNum(it.tokens) + " tokens");
+    const saved = it.raw ? Math.round((1 - it.tokens / it.raw) * 100) : 0;
+    if (saved > 0) add("saved", t("saved", { n: saved }));
+    if (it.audio) {
+      const b = document.createElement("span"); b.className = "badge";
+      b.innerHTML = '<i class="fa-solid fa-microphone-lines" aria-hidden="true"></i>';
+      const d = Math.round(it.audio.duration), dur = `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}`;
+      const names = I18N[lang].langName || {};
+      const lname = String(it.audio.language).split("+").map(l => names[l] || l).join(" + ");
+      b.append(`${t("asrBadge")} · ${lname} · ${dur}` + (it.audio.speakers > 1 ? ` · ${t("spkBadge", { n: it.audio.speakers })}` : ""));
+      b.title = it.audio.model;
+      meta.append(b);
+    }
+    if (it.ocrPages && it.ocrPages.length) {
+      const b = document.createElement("span"); b.className = "badge";
+      const short = it.ocrLang ? (I18N[lang].short[it.ocrLang] || it.ocrLang) : "";
+      b.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>';
+      b.append((it.pages > 1 ? t("ocrPages", { a: it.ocrPages.length, b: it.pages }) : t("ocr")) + (short ? " · " + short : ""));
+      b.title = t("ocrTip", { p: it.ocrPages.join(", ") });
+      meta.append(b);
+    }
+  }
+  const ok = it.status === "done";
+  it.el.querySelectorAll(".icon-btn").forEach(b => {
+    b.disabled = !ok;
+    const k = { view: it.open ? "collapse" : "preview", copy: "copy", dl: "download" }[b.dataset.a];
+    b.title = t(k); b.setAttribute("aria-label", t(k));
+  });
+  const vb = it.el.querySelector('[data-a="view"]');
+  vb.setAttribute("aria-expanded", String(it.open));
+  vb.querySelector("i").className = (it.open ? "fa-solid fa-eye-slash" : "fa-regular fa-eye");
+  let pre = it.el.querySelector(".preview");
+  if (it.open && ok && !pre) { pre = document.createElement("pre"); pre.className = "preview"; pre.textContent = it.md; it.el.append(pre); }
+  if ((!it.open || !ok) && pre) pre.remove();
+}
+
+function pump() {
+  while (running < CONCURRENCY && queue.length) {
+    const it = queue.shift(); running++;
+    it.status = "running"; render(it);
+    const fd = new FormData();
+    if (it.url) fd.append("url", it.url); else fd.append("file", it.file);
+    fd.append("keep_images", $("#optImages").checked);
+    fd.append("repeat_threshold", $("#optRepeat").checked ? 5 : 0);
+    fd.append("header", $("#optHeader").value);
+    fd.append("ocr_mode", $("#optOcr").value);
+    fd.append("ocr_lang", $("#optLang").value || "auto");
+    fd.append("asr_lang", $("#optAsr").value);
+    fd.append("timestamps", $("#optTs").checked);
+    fd.append("speakers", $("#optSpk").value);
+    fetch("/api/convert", { method: "POST", body: fd })
+      .then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw { err: d.code ? d : { code: "http", params: { status: r.status } } };
+        if (it.url && d.name) {  // 網址轉完後改顯示網頁標題
+          it.name = d.name; it.el.querySelector(".fname").textContent = d.name;
+          const [cls, icon] = typeOf(d.name); const ft = it.el.querySelector(".ftype");
+          if (!["file", "other", "code"].includes(cls)) { ft.className = "ftype " + cls; ft.innerHTML = `<i class="fa-regular ${icon}" aria-hidden="true"></i>`; }
+        }
+        Object.assign(it, { status: "done", md: d.markdown, raw: d.raw_tokens, tokens: d.tokens,
+                            pages: d.pages, ocrPages: d.ocr_pages, ocrLang: d.ocr_lang, audio: d.audio });
+      })
+      .catch(e => { it.status = "error"; it.err = e && e.err ? e.err : { code: "network" }; })
+      .finally(() => { running--; render(it); updateDock(); pump(); });
+  }
+}
+
+const mine = () => items.filter(i => i.scope === scopeNow());
+function syncLists() {
+  $("#filesSection").hidden = !items.some(i => i.scope === "md");
+  $("#asrFilesSection").hidden = !items.some(i => i.scope === "asr");
+}
+const doneItems = () => mine().filter(i => i.status === "done").sort((a, b) => a.id - b.id);
+const merged = () => doneItems().map(i => i.md.trim()).join("\n\n---\n\n") + "\n";
+function updateDock() {
+  const d = doneItems();
+  const pending = mine().filter(i => i.status === "queued" || i.status === "running").length;
+  const errs = mine().filter(i => i.status === "error").length;
+  $("#dock").classList.toggle("show", mine().length > 0);
+  for (const sc of ["md", "asr"]) {  // 分頁上顯示處理中的數量
+    const n = items.filter(i => i.scope === sc && (i.status === "queued" || i.status === "running")).length;
+    const c = document.querySelector(`.tabs [data-tab="${sc}"] .tab-count`); if (c) { c.textContent = n || ""; c.hidden = !n; }
+  }
+  const tok = d.reduce((s, i) => s + i.tokens, 0);
+  const parts = [t("done", { n: d.length })];
+  if (pending) parts.push(t("pending", { n: pending }));
+  if (errs) parts.push(t("errors", { n: errs }));
+  const sum = $("#summary"); sum.textContent = parts.join(" · ") + " — " + t("total", { n: fmtNum(tok) });
+  const sm = document.createElement("small"); sm.textContent = t("tokenNote"); sum.append(sm);
+  $("#copyAll").disabled = $("#dlAll").disabled = !d.length;
+}
+
+/* ---------------- 拖放 ---------------- */
+/* ---------------- 錄音 ---------------- */
+const rec = { mr: null, stream: null, chunks: [], start: 0, elapsed: 0, timer: 0, raf: 0, ctx: null, cancel: false };
+const recBox = $("#rec"), recBtn = $("#recBtn");
+const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+function recElapsed() { return rec.elapsed + (rec.mr && rec.mr.state === "recording" ? Date.now() - rec.start : 0); }
+function recUI() {
+  const on = !!rec.mr, paused = on && rec.mr.state === "paused";
+  recBox.classList.toggle("on", on); recBox.classList.toggle("paused", paused);
+  recBtn.innerHTML = `<i class="fa-solid ${on ? "fa-stop" : "fa-microphone"}" aria-hidden="true"></i>`;
+  recBtn.setAttribute("aria-label", t(on ? "recStop" : "recStart")); recBtn.title = recBtn.getAttribute("aria-label");
+  $("#recSub").textContent = t(!on ? "recIdle" : paused ? "recPausedTxt" : "recOn");
+  $("#recPause").hidden = $("#recCancel").hidden = !on;
+  $("#recPause").innerHTML = `<i class="fa-solid ${paused ? "fa-play" : "fa-pause"}" aria-hidden="true"></i>`;
+  $("#recPause").title = t(paused ? "recResume" : "recPause"); $("#recPause").setAttribute("aria-label", $("#recPause").title);
+  $("#recCancel").title = t("recCancel"); $("#recCancel").setAttribute("aria-label", t("recCancel"));
+  $("#recTime").textContent = fmtTime(on ? recElapsed() : 0);
+}
+function recMeter(stream) {
+  const cv = $("#recLevel"), g = cv.getContext("2d");
+  rec.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const an = rec.ctx.createAnalyser(); an.fftSize = 512;
+  rec.ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.fftSize), bars = new Array(24).fill(0);
+  const draw = () => {
+    an.getByteTimeDomainData(buf);
+    let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128) / 128);
+    bars.shift(); bars.push(rec.mr && rec.mr.state === "paused" ? 0 : Math.min(1, peak * 2.2));
+    g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = "#ff2d55";
+    const w = cv.width / bars.length;
+    bars.forEach((b, i) => { const h = Math.max(4, b * cv.height); g.fillRect(i * w + 2, (cv.height - h) / 2, w - 4, h); });
+    rec.raf = requestAnimationFrame(draw);
+  };
+  draw();
+}
+async function recStart() {
+  try {
+    rec.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch { toast(t("recDenied"), "fa-microphone-slash"); return; }
+  const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  rec.mr = new MediaRecorder(rec.stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+  rec.chunks = []; rec.elapsed = 0; rec.cancel = false; rec.start = Date.now();
+  rec.mr.ondataavailable = (e) => { if (e.data.size) rec.chunks.push(e.data); };
+  rec.mr.onstop = () => {
+    const type = rec.mr.mimeType || mime || "audio/webm";
+    const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+    const blob = new Blob(rec.chunks, { type });
+    rec.stream.getTracks().forEach(tr => tr.stop());
+    cancelAnimationFrame(rec.raf); clearInterval(rec.timer); if (rec.ctx) rec.ctx.close();
+    const keep = !rec.cancel && blob.size > 0;
+    rec.mr = null; recUI();
+    if (!keep) return;
+    const d = new Date(), p = (n) => String(n).padStart(2, "0");
+    const name = `${t("recFile")}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
+    addFiles([new File([blob], name, { type })], "asr");
+  };
+  rec.mr.start(1000);
+  rec.timer = setInterval(() => { $("#recTime").textContent = fmtTime(recElapsed()); }, 250);
+  recMeter(rec.stream); recUI();
+}
+recBtn.addEventListener("click", () => rec.mr ? rec.mr.stop() : recStart());
+$("#recPause").addEventListener("click", () => {
+  if (!rec.mr) return;
+  if (rec.mr.state === "recording") { rec.elapsed += Date.now() - rec.start; rec.mr.pause(); }
+  else { rec.start = Date.now(); rec.mr.resume(); }
+  recUI();
+});
+$("#recCancel").addEventListener("click", () => { if (rec.mr) { rec.cancel = true; rec.mr.stop(); } });
+window.addEventListener("beforeunload", (e) => { if (rec.mr) { e.preventDefault(); e.returnValue = t("recLeave"); } });
+
+$("#urlForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const urls = ($("#urlInput").value.match(/https?:\/\/[^\s<>"']+/gi) || []).map(u => u.replace(/[),.;。，、）]+$/, ""));
+  if (!urls.length) { toast(t("urlBad"), "fa-triangle-exclamation"); return; }
+  addUrls([...new Set(urls)]); $("#urlInput").value = "";
+});
+
+drop.addEventListener("click", () => picker.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); } });
+picker.addEventListener("change", () => { addFiles(picker.files); picker.value = ""; });
+let depth = 0;
+// 拖放到頁面任何地方都算數，交給目前的分頁處理
+const dropEl = () => (window.mediaDropEl && mediaDropEl()) || (scopeNow() === "asr" ? $("#asrDrop") : drop);
+const clearOver = () => document.querySelectorAll("#drop, .mdrop").forEach(el => el.classList.remove("over"));
+$("#asrDrop").addEventListener("click", () => asrPicker.click());
+$("#asrDrop").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); asrPicker.click(); } });
+asrPicker.addEventListener("change", () => { addFiles(asrPicker.files, "asr"); asrPicker.value = ""; });
+window.addEventListener("dragenter", (e) => { e.preventDefault(); depth++; dropEl().classList.add("over"); });
+window.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; clearOver(); } });
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault(); depth = 0; clearOver();
+  const files = e.dataTransfer?.files;
+  if (files?.length && !(window.mediaDrop && mediaDrop(files))) addFiles(files, scopeNow());
+});
+
+$("#copyAll").addEventListener("click", () => copy(merged()));
+$("#dlAll").addEventListener("click", () => download(scopeNow() === "asr" ? t("asrAllName") + ".md" : "_ALL.md", merged()));
+$("#clearBtn").addEventListener("click", () => {
+  if (mine().some(i => i.status === "queued" || i.status === "running")) { toast(t("busy"), "fa-hourglass-half"); return; }
+  for (const it of mine()) it.el.remove();
+  const keep = items.filter(i => i.scope !== scopeNow()); items.length = 0; items.push(...keep);
+  syncLists(); updateDock();
+});
+
+applyLang();
+</script>
+<script src="/static/media.js"></script>
+</body>
+</html>

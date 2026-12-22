@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 128" role="img" aria-label="DockShift">
+  <svg x="0" y="0" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3aa0ff"/>
+      <stop offset="1" stop-color="#0058d6"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect width="128" height="128" rx="28" fill="url(#shine)"/>
+  <!-- 上方貨櫃箭頭（向右） -->
+  <path d="M24 34a6 6 0 0 1 6-6h50V20.5a2.5 2.5 0 0 1 4.1-1.9l23.2 19.6a2.5 2.5 0 0 1 0 3.8L84.1 61.6A2.5 2.5 0 0 1 80 59.7V52H30a6 6 0 0 1-6-6z" fill="#fff"/>
+  <g stroke="#0a6be6" stroke-width="3.2" stroke-linecap="round" opacity=".55">
+    <path d="M36 33v14M48 33v14M60 33v14M72 33v14"/>
+  </g>
+  <!-- 下方貨櫃箭頭（向左） -->
+  <path d="M104 82a6 6 0 0 0-6-6H48v-7.5a2.5 2.5 0 0 0-4.1-1.9L20.7 86.2a2.5 2.5 0 0 0 0 3.8l23.2 19.6a2.5 2.5 0 0 0 4.1-1.9V100h50a6 6 0 0 0 6-6z" fill="#fff" fill-opacity=".82"/>
+  <g stroke="#0a6be6" stroke-width="3.2" stroke-linecap="round" opacity=".55">
+    <path d="M56 81v14M68 81v14M80 81v14M92 81v14"/>
+  </g>
+  </svg>
+  <text x="152" y="86" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="66" font-weight="700" letter-spacing="-1.5"><tspan fill="#f5f5f7">Dock</tspan><tspan fill="#0a72f0">Shift</tspan></text>
+</svg>
