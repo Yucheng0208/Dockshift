@@ -16,6 +16,13 @@
   <img alt="License" src="https://img.shields.io/badge/License-MIT-blue">
 </p>
 
+<p align="center">
+  <b>繁體中文</b> ·
+  <a href="README.zh-Hans.md">简体中文</a> ·
+  <a href="README.en.md">English</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
+
 ---
 
 ## 目錄
